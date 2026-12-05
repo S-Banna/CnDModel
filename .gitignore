@@ -42,3 +42,7 @@ test_env/bpe_simple_vocab_16e6.txt.gz
 
 /src/height/preds/
 /src/height/runs/
+
+/test_env/height_unet_out
+/test_env/phase1_out
+/visuals
