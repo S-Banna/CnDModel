@@ -75,16 +75,18 @@ The exact implementation of the Phase 2 pipeline is not yet finalized.
 
 ## Current Status
  
-Phase 2 is under active investigation.
- 
-No height estimate has been validated yet, and nothing has been tested on the target (Lebanon) imagery. Quantitative results so far come from BANDON and a few xBD examples, not from the target imagery.
+No height estimate has been validated yet. Quantitative results so far come from BANDON and a few xBD examples, not from the target imagery.
+
+A local research copy contains selected 2023 satellite imagery over Lebanon. The mosaic is a four-band GeoTIFF on a 0.5 m pixel-spacing grid; the component scenes report approximately 0.87 m pixel spacing. The current raster audit found no RPC metadata and did not verify an off-nadir angle.
+
+Initial inference has been run on selected samples: the Phase 1 model on one pre/post image pair, and the BANDON-trained roof/facade U-Net on one crop at two input scales. These are qualitative pilot runs, not a quantitative transfer evaluation. No reference heights or validated absolute height estimates are available.
  
 ### Status by approach
  
 | # | Approach | Status |
 |---|----------|--------|
 | 1 | Off-nadir geometry | Relationship defined: `h = d · GSD / tan(θ)`, where `d` is the roof-to-footprint displacement in pixels. A 1 px error in `d` gives about `GSD / tan(θ)` metres of height error (roughly 1.1 m at 25° and 0.9 m at 30° for 0.5 m GSD). The displacement estimator is not implemented yet. |
-| 2 | Roof/facade segmentation |  SAM 3 prototypes implemented. Zero-shot SAM 3 (building minus roof) was evaluated on BANDON test tiles and is weak on facades; a U-Net trained on BANDON does much better (see BANDON experiment). Not yet run on Lebanon imagery. |
+| 2 | Roof/facade segmentation |  SAM 3 prototypes implemented. Zero-shot SAM 3 (building minus roof) was evaluated on BANDON test tiles and is weak on facades; a U-Net trained on BANDON does much better (see BANDON experiment). The BANDON-trained U-Net was run on one target-area crop for qualitative inspection; SAM 3 was not. Neither has a quantitative target-area evaluation |
 | 3 | OBM | Run on 2 xBD images in WSL; the old MMDetection environment was hard to reproduce and results were poor. This is not a fair test, since xBD is mostly near-nadir and OBM is built for off-nadir imagery. OBM is SAM v1-based and box-prompted, and outputs roof plus roof-to-footprint offset (relative height). It does not segment facades. PolyFootNet weights are public, but its polygon/keypoint code is withheld; roof and offset prediction goes through the OBM code. Not yet run. |
 | 4 | DSM / DTM data | Available data was too low quality (more than multiple meters GSD, up to 30m). At high resolutions, a single pixel in the map can represent multiple buildings. |
 | 5 | Photogrammetry | Not started. |
@@ -95,24 +97,20 @@ No height estimate has been validated yet, and nothing has been tested on the ta
 * `sam_pipeline.py`: for each Phase 1 building island, take a padded square crop (upscaled to SAM 3's input size), run text prompts for roof and facade, pick the instance that best matches that island, and let the roof win where masks overlap. SAM 3 treats a box prompt as a visual exemplar, not a spatial restriction, so crop-and-select is used instead of box prompting.
 * `sam3_roof_building_facade.py`: facade is defined as building minus roof, using "building" and "roof" prompts. The roof is nested inside the building mask and thin edge slivers are removed. Each building gets a status (`ok`, `no_roof`, `no_building`, `no_facade`, `no_roof_no_building`), and masks, an overview image, and a JSON record are saved. The logic was checked with a stubbed model; it has not yet been run on real imagery.
 * Manual checks of the direct facade prompt on a few xBD buildings showed some good roof/facade separations, but there is no quantitative evaluation.
+
 ### Data
  
-* **Pre-disaster (Lebanon):** awaiting delivery. Expected to include off-nadir angle and GSD metadata, off-nadir angle above 25°, and GSD below 1 m. This is not confirmed yet.
+* **Pre-disaster (Lebanon):** delivered, contains 2023 satellite imagery over Lebanon
 * **Post-disaster:** likely Google Earth imagery, manually aligned. It needs no metadata for damage assessment, but it provides no viewing geometry for height. The Phase 1 model may need augmentation or retraining to port to this imagery.
-* **Metadata audit:** `metadata_histogram.py` summarizes off-nadir angle, pixel size, scene IDs, and azimuth from label JSONs (xBD layout) and reports the fraction of imagery usable for off-nadir height estimation. It is intended to be rerun on the Lebanon metadata when it arrives.
-* **Fallback datasets identified, not yet used:** BANDON has been downloaded and used (U-Net training and evaluation). Not yet used: Maxar Open Data (Beirut 2020), SpaceNet MVOI, BONAI
+* **Metadata audit:** `metadata_histogram.py` summarizes off-nadir angle, pixel size, scene IDs, and azimuth from label JSONs (xBD layout) and reports the fraction of imagery usable for off-nadir height estimation. It is intended to be rerun on the Lebanon metadata when metadata arrives.
+* **Fallback datasets:** BANDON has been downloaded and used (U-Net training and evaluation). The local BANDON copy contains 1,776 training, 206 validation, and 207 labeled test tiles, each 2048×2048 pixels. Roof/facade labels are available for the Beijing and Shanghai subsets; the out-of-domain test imagery does not provide those roof/facade labels. The dataset is stored outside this repository; `src/height/` contains the training and evaluation scripts, while checkpoints and prediction folders are git-ignored. Pass the dataset directory with `--root` when running the scripts.
+
 ### Known issues
  
 * Adjacent buildings can merge into one Phase 1 connected component, causing SAM 3 to segment only one building or produce inaccurate masks.
 * Poor Phase 1 masks degrade the crops and the instance selection. Larger padding and a re-segmentation fallback for incomplete masks still need investigation.
 * Facade segmentation is unreliable under occlusion, nearby structures, varying building heights, multiple visible sides, and low off-nadir angles.
 * The current xBD examples may not represent the quality or characteristics of the target imagery.
-### Next Steps
- 
-1. Obtain the Lebanon imagery metadata, run the metadata audit, and confirm the off-nadir and GSD constraints.
-2. Run both BANDON-trained models on the Lebanon pre-imagery and review the outputs. Hand-label 20–30 buildings for a quantitative check, and fine-tune the U-Net on them if needed. SAM 3 fine-tuning needs a GPU with at least 16 GB.
-3. Implement the displacement estimator d and evaluate it against BANDON val offsets.
-4. Once target data is available, compare the SAM 3 roof/facade approach with OBM/PolyFootNet on the same buildings against reference heights, and reassess the approach.
 
 ### BANDON roof/facade experiment (trained U-Net vs zero-shot SAM 3)
 

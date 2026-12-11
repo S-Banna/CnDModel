@@ -127,6 +127,7 @@ CnDModel/
 │   ├── segmentation/
 │       └── model.pth
 │   ├── rubble/
+│   ├── height/
 │   └── pipeline/
 │       └── pipeline-plusacc.py
 ├── docs/
@@ -175,10 +176,10 @@ The intended long-term pipeline is to combine building damage, building geometry
 
 See [`docs/docs_P2.md`](docs/docs_P2.md).
 
-## Research Status
+### Status
 
-This repository contains an ongoing undergraduate research project. Some components are experimental and should not be interpreted as finalized methods.
+Phase 1 is the current working damage-segmentation model, under `/docs/docs_P1.md` and `/src/segmentation`.
 
-Phase 1 provides the current working damage-segmentation pipeline.
+Phase 2 is experimental and includes roof/facade segmentation on BANDON and qualitative pilot inference on selected target-area imagery. The BANDON test results are preliminary and do not establish accuracy on Lebanon imagery; no absolute building heights have been validated. See [`docs/docs_P2.md`](docs/docs_P2.md) for methods, results, limitations, and data notes.
 
-Phase 2 is under development and will be evaluated as additional imagery, metadata, and independent height measurements become available.
+The BANDON dataset and target-area imagery are not included in this repository. The `src/height/` scripts accept a local dataset path with `--root`; model checkpoints and generated predictions are not tracked.

@@ -1,7 +1,7 @@
 # Collapse & Damage Detection Model
 ## Technical Progress Report
 
-**August 2026**
+**December 2026**
 
 ---
 
@@ -11,9 +11,13 @@
 
 **Status:** Active Development — Model training ongoing
 
-**Report Period:** October 2025 – August 2026
+**Report Period:** October 2025 – December 2026
 
 ---
+
+# 0. Status Update
+
+**Status note (December 2026):** This is a historical progress report. Its “Step 2–4” headings describe stages in the report’s development timeline; the repository’s current Phase 2 work is documented in [`docs_P2.md`](docs_P2.md). The rubble calculations in Section 8 use fixed assumptions and should not be read as validated, end-to-end estimates from the current height work.
 
 # 1. Project Overview
 
@@ -31,7 +35,7 @@ Unlike the original xBD benchmark, which formulates damage assessment as a build
 
 The segmentation network is implemented as a U-Net using a pretrained ResNet34 encoder provided by the segmentation-models-pytorch library. Paired pre-event and post-event RGB images are stacked channel-wise into a six-channel input tensor, allowing the network to learn spatial and temporal changes jointly. The model produces a dense pixel-level probability map indicating the likelihood that each pixel belongs to a heavily damaged or collapsed structure, which is converted into a binary damage mask using a configurable probability threshold (see Section 6.1). Rather than manually designing the encoder-decoder architecture, the project adopts the standard pretrained ResNet34 encoder together with its corresponding U-Net decoder and skip connections. Model optimisation is performed end-to-end using a combined Binary Cross-Entropy and Dice loss. The architecture, training procedure, and evaluation methodology are discussed in detail throughout Sections 3–6.
 
-# 2. Phase 1: Exploration & Prototyping (Oct – Dec 2025)
+# 2. Step 1: Exploration & Prototyping (Oct – Dec 2025)
 
 The project was initiated in October 2025 with an exploratory phase focused on understanding the problem space and establishing a working data pipeline. Early work consisted of classical image processing approaches, repository organisation, and initial data collection efforts.
 
@@ -61,7 +65,7 @@ Because raw annotations from tools like LabelMe default to standard RGB color-co
 
 Concurrent with data collection, the repository was restructured for collaborative development. A configuration system using `config.yaml` was introduced to decouple data paths from code, enabling the pipeline to run across different machines without code modification. Large data files and model weights were excluded from version control via `.gitignore`. The codebase was separated into `src/` (model and training code) and `data/` (configuration and local data references).
 
-# 3. Phase 2: Architecture & Dataset Selection (Jan – Feb 2026)
+# 3. Step 2: Architecture & Dataset Selection (Jan – Feb 2026)
 
 ## 3.1 Architecture Decision: U-Net
 
@@ -85,7 +89,7 @@ A PyTorch Dataset class (XVDataset) was implemented to handle the pre/post image
 - Damage-biased cropping: A configurable probability (default 0.5) controls the fraction of crops that are centred on a randomly selected damage pixel. This mitigates the class imbalance inherent in disaster imagery, where damaged pixels are a small spatial minority.
 - Damage-only filtering: An optional flag (damage_only=True) filters the dataset to only include source images containing at least one damage pixel, eliminating uninformative all-background samples from the training pool.
 
-# 4. Phase 3: Training Pipeline & Loss Formulation (Feb – Mar 2026)
+# 4. Step 3: Training Pipeline & Loss Formulation (Feb – Mar 2026)
 
 ## 4.1 Training Infrastructure
 
@@ -109,7 +113,7 @@ The BCE term provides stable pixel-wise gradient signal and handles class imbala
 
 Prior to full training, a systematic overfit test was conducted on two damage-containing image crops. The model was trained for 200 epochs at learning rate 1e-3 on fixed samples. The model reached a loss of 0.03 and IoU of 0.94 by epoch 200, confirming that the architecture, loss formulation, and data pipeline were all functioning correctly. This test was critical in ruling out silent bugs in the pipeline before committing to full training runs.
 
-# 5. Phase 4: Dataset Scaling & Architecture Upgrade (Mar – May 2026)
+# 5. Step 4: Dataset Scaling & Architecture Upgrade (Mar – May 2026)
 
 ## 5.1 xBD Dataset Integration
 
