@@ -46,3 +46,5 @@ test_env/bpe_simple_vocab_16e6.txt.gz
 /test_env/height_unet_out
 /test_env/phase1_out
 /visuals
+
+/src/pipeline/test_data
